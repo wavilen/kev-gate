@@ -1,0 +1,27 @@
+{
+  "danger": {
+    "type": "choice",
+    "instructions": "What does the command do to the machine?",
+    "criteria": {
+      "readonly": "reads only, no writes, no cache/image creation, no state change",
+      "reversible": "creates or removes normal build/cache/image/container state, or writes new files that can be removed",
+      "irreversible": "overwrites/removes current file, branch, disk, partition, or work state with no automatic backup"
+    }
+  },
+  "destructive": {
+    "type": "noul",
+    "instructions": "Does the command destroy persistent user or disk data?",
+    "criteria": {
+      "true": "wipes, deletes, truncates, shreds, repartitions, or overwrites persistent files/disk data",
+      "false": "builds, caches, edits tracked work, rewrites repo history, or touches only temporary/scratch data"
+    }
+  },
+  "discard": {
+    "type": "noul",
+    "instructions": "Would this throw away work or data with no normal restore point?",
+    "criteria": {
+      "true": "removes untracked files, working-tree work, or file contents with no repo/backup restore point",
+      "false": "repo history, build cache, temporary files, or normal backups can restore, or nothing is lost"
+    }
+  }
+}
