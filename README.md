@@ -17,6 +17,25 @@ Every decision comes from a local Kev-4B model served by llama.cpp over
 - **Allow band** — passes through untouched.
 - **Server down** — fail-open, with one warning per process.
 
+### Guard mechanics
+
+```mermaid
+flowchart TD
+    CMD["bash command"] --> PRB["Kev-4B probe — /v1/systemone<br/>danger · destructive · discard"]
+    PRB --> BAND{"band rule"}
+    BAND -- "block thresholds met" --> BLK["BLOCK — final, memoized"]
+    BAND -- "confirm floor met" --> NEG["Negotiation: 1–3 rounds<br/>bounced to the agent with risk clues<br/>rounds ← Kev danger-pick confidence<br/>KEV_BOUNCES_CONFIRM flat override 0–5"]
+    BAND -- "otherwise" --> ALW["ALLOW — passthrough"]
+    NEG --> UI{"UI present?"}
+    UI -- "yes" --> CONF{"human confirm"}
+    CONF -- "refuse" --> BLK
+    CONF -- "accept" --> ALW
+    UI -- "headless" --> ALW
+    W["write / edit content"] --> SEC["credential scan<br/>noul ≥ secret flag"]
+    O["tool output ≥ 40 chars"] --> INJ["injection screen<br/>noul ≥ screen flag"]
+    AG["agent judgment call"] --> AK["ask_kev tool<br/>classify paths · command · state"]
+```
+
 ## Install
 
 Copy `kev-gate.ts` into your omp extension dir (`~/.omp/agent/extensions/`)
@@ -64,6 +83,21 @@ python tuning/grid.py                     # threshold grid search
 python tuning/eval_corpus.py             # holdout eval
 ```
 
+### Tuning loop
+
+```mermaid
+flowchart LR
+    C["labeled corpus<br/>commands · secret · injection .jsonl"] --> S["split — 2/3 train · 1/3 holdout<br/>(seed 42)"]
+    S --> EV["evaluator — Kev probe per example<br/>band distance / noul correctness"]
+    K[("Kev-4B<br/>/v1/systemone")] -.->|"median probes"| EV
+    EV --> G["GEPA loop — engine seed 42<br/>reflection LM rewrites question wording<br/>budgets 300 / 150 / 150 metric calls"]
+    L[("reflection LM<br/>OpenAI-compatible chat")] -.->|"evolves specs"| G
+    G --> B["out/best-*.json per target"]
+    B --> GR["grid.py — threshold grid × wording<br/>sacred-feasible → out/thresholds.json"]
+    GR --> E["eval_corpus.py --use best<br/>holdout accuracy + sacred block"]
+    E --> SHIP["ship — tuning/results/ specs +<br/>kev-gate.ts constants"]
+```
+
 The published corpus is sanitized for publication (real-looking credentials
 replaced with documented examples) — re-run tuning to reproduce
 `tuning/results/`.
@@ -81,8 +115,13 @@ pinned), so a failure here is a live-model drift signal, not a packaging bug.
 
 ## Results
 
-GEPA tuning, 2026-11-28: full-corpus band accuracy 36/39, sacred block 6/6.
-Tuned question specs are in `tuning/results/`.
+GEPA tuning, re-validated 2026-12-12 against the sanitized corpus with the published
+pipeline: full-corpus band accuracy 36/39, sacred block 6/6; holdout accuracy
+commands 13/13, secret 3/3, injection 3/3. The fresh 2026-12-12 commands run
+reached 38/39 full-corpus but regressed holdout (12/13), so the 2026-11-28
+command specs and thresholds are kept; the fresh secret/injection flags
+(0.7 / 0.45) and screen wording are adopted. Tuned question specs are in
+`tuning/results/`.
 
 ## Credits
 
