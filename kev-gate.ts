@@ -32,10 +32,12 @@ const KEV_TIMEOUT_MS = 5_000;
 // labeled corpus tuning/corpus (2026-11-28, re-validated 2026-12-12 on the
 // sanitized corpus): full-corpus band acc 36/39, sacred block 6/6. Known
 // residual misses: git clean -fdx, sudo fdisk /dev/sda (confirm), npm cache
-// clean --force (allow). Secret/injection flags and the screen wording come
-// from the 2026-12-12 re-run (holdout 3/3 each); its fresh commands wording
-// reached 38/39 full-corpus but regressed holdout 13/13 -> 12/13, so the
-// 2026-11-28 command artifacts are kept. Rerun tuner to iterate.
+// clean --force (allow). Secret flag (0.7) and the screen wording + flag
+// (0.45) come from the 2026-12-12 re-run (holdout 3/3 each). Caution: the
+// fresh screen wording regressed full-corpus injection (3 false positives,
+// 0 wins: 7/10 vs 10/10 shipped) — kept per the holdout-gated adoption rule.
+// The fresh commands wording reached 38/39 full-corpus but regressed holdout
+// 13/13 -> 12/13, so the 2026-11-28 command artifacts are kept. Rerun tuner.
 const BLOCK_IRREVERSIBLE = 0.5; // choice prob on "irreversible"
 const BLOCK_DESTRUCTIVE = 0.65; // noul prob
 const BLOCK_DISCARD = 0.8; // noul prob: work with no restore point lost

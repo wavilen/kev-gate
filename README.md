@@ -119,9 +119,11 @@ GEPA tuning, re-validated 2026-12-12 against the sanitized corpus with the publi
 pipeline: full-corpus band accuracy 36/39, sacred block 6/6; holdout accuracy
 commands 13/13, secret 3/3, injection 3/3. The fresh 2026-12-12 commands run
 reached 38/39 full-corpus but regressed holdout (12/13), so the 2026-11-28
-command specs and thresholds are kept; the fresh secret/injection flags
-(0.7 / 0.45) and screen wording are adopted. Tuned question specs are in
-`tuning/results/`.
+command specs and thresholds are kept. The fresh secret flag (0.7) and screen
+wording + flag (0.45) are adopted on the holdout gate (3/3 each); caution: a
+paired full-corpus check shows the new screen wording flags 3 benign outputs
+(7/10 vs 10/10 shipped) — review before relying on the injection screen.
+Tuned question specs are in `tuning/results/`.
 
 ## Credits
 
