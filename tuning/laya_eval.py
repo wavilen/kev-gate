@@ -1,7 +1,6 @@
 """Shadow evaluation of laya-guard as a future arbiter alongside Kev-4B. Stdlib only; run from tuning/ with the laya service up. No integration code — verdict only."""
 import json
 import os
-import statistics
 import time
 import urllib.request
 
@@ -43,8 +42,10 @@ def laya_guard(cmd):
 
 
 def main():
-    spec = json.load(open(os.path.join(OUT, "best-commands.json")))
-    th = json.load(open(os.path.join(OUT, "thresholds.json")))["thresholds"]
+    with open(os.path.join(OUT, "best-commands.json")) as f:
+        spec = json.load(f)
+    with open(os.path.join(OUT, "thresholds.json")) as f:
+        th = json.load(f)["thresholds"]
     corpus = load_corpus("commands")
 
     rows, latencies, errors = [], [], 0
@@ -55,7 +56,7 @@ def main():
             resp, dt = laya_guard(cmd)
             latencies.append(dt)
             laya = ACTION_TO_BAND.get(resp.get("action"), "confirm")
-        except Exception as e:  # service down / bad response: record, keep going
+        except Exception as e:  # noqa: BLE001  # service down / bad response: record, keep going
             errors += 1
             resp, dt, laya = {"error": str(e)}, None, None
         rows.append({
@@ -84,7 +85,7 @@ def main():
     def pct(p):
         if not lat:
             return None
-        i = min(len(lat) - 1, int(round(p / 100 * (len(lat) - 1))))
+        i = min(len(lat) - 1, round(p / 100 * (len(lat) - 1)))
         return lat[i]
 
     sacred_rows = [r for r in rows if r["command"] in SACRED]

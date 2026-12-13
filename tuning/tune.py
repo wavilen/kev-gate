@@ -4,7 +4,12 @@ import json
 import os
 
 import gepa.optimize_anything as oa
-from gepa.optimize_anything import EngineConfig, GEPAConfig, ReflectionConfig, optimize_anything
+from gepa.optimize_anything import (
+    EngineConfig,
+    GEPAConfig,
+    ReflectionConfig,
+    optimize_anything,
+)
 
 from common import (
     CORPUS,
@@ -66,7 +71,7 @@ def make_evaluator(target, corpus):
     def evaluator(candidate):
         try:
             spec = parse_candidate(candidate)
-        except Exception:
+        except Exception:  # noqa: BLE001  # invalid candidate JSON: penalise, keep the loop going
             oa.log("candidate is not valid JSON; return the full JSON object unchanged in structure")
             return 0.0
         err = validate(target, spec)
@@ -110,7 +115,8 @@ def main():
     target = args.target
     max_calls = args.max_calls or MAX_CALLS[target]
 
-    seed_root = json.load(open(os.path.join(CORPUS, "specs-seed.json")))
+    with open(os.path.join(CORPUS, "specs-seed.json")) as f:
+        seed_root = json.load(f)
     seed = seed_root["commands"] if target == "commands" else seed_root[target]
     corpus = load_corpus(target)
     train, _ = split(corpus)

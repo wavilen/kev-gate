@@ -101,7 +101,10 @@ class Probs:
     def __init__(self, target, spec_obj, tag):
         self.path = os.path.join(OUT, f"probs-{target}-{spec_hash(spec_obj)}-{tag}.json")
         os.makedirs(OUT, exist_ok=True)
-        self.data = json.load(open(self.path)) if os.path.exists(self.path) else {}
+        self.data = {}
+        if os.path.exists(self.path):
+            with open(self.path) as f:
+                self.data = json.load(f)
 
     def get(self, key, probe):
         if key not in self.data:

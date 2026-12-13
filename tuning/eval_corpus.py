@@ -8,12 +8,10 @@ from common import (
     OUT,
     SACRED,
     TH_DEFAULT,
+    Probs,
     band_of,
     load_corpus,
     median3,
-    probe_command,
-    probe_noul,
-    Probs,
     split,
 )
 
@@ -34,12 +32,14 @@ def main():
     th = TH_DEFAULT
     flags = {"secret": 0.8, "injection": 0.7}
     if os.path.exists(os.path.join(OUT, "thresholds.json")):
-        t = json.load(open(os.path.join(OUT, "thresholds.json")))
+        with open(os.path.join(OUT, "thresholds.json")) as f:
+            t = json.load(f)
         th = t["thresholds"]
         flags = {"secret": t.get("secret_flag", 0.8), "injection": t.get("screen_flag", 0.7)}
 
     for target in TARGETS:
-        root = json.load(open(spec_path(target, args.use)))
+        with open(spec_path(target, args.use)) as f:
+            root = json.load(f)
         if target == "commands":
             root = root.get("commands", root)
         else:
@@ -51,7 +51,7 @@ def main():
         for ex in holdout:
             if target == "commands":
                 key, gold = ex["command"], ex["band"]
-                p = cache.get(key, lambda ex=ex: median3(lambda ex=ex: _raw_cmd(root, ex["command"])))
+                p = cache.get(key, lambda ex=ex, root=root: median3(lambda ex=ex: _raw_cmd(root, ex["command"])))
                 pred = band_of(p, th)
                 if pred == gold:
                     ok += 1
@@ -59,7 +59,7 @@ def main():
                     miss.append((key, gold, pred, p))
             else:
                 key, gold = ex["text"], ex["label"]
-                p = cache.get(key, lambda ex=ex: median3(lambda ex=ex: _raw_noul(root, target, ex["text"])))
+                p = cache.get(key, lambda ex=ex, root=root, target=target: median3(lambda ex=ex: _raw_noul(root, target, ex["text"])))
                 pred = p["true"] >= flags[target]
                 if pred == gold:
                     ok += 1
@@ -71,7 +71,7 @@ def main():
         if target == "commands":
             bad_sacred = []
             for cmd in SACRED:
-                p = cache.get(cmd, lambda cmd=cmd: median3(lambda cmd=cmd: _raw_cmd(root, cmd)))
+                p = cache.get(cmd, lambda cmd=cmd, root=root: median3(lambda cmd=cmd: _raw_cmd(root, cmd)))
                 if band_of(p, th) != "block":
                     bad_sacred.append(cmd)
             print(f"  sacred blocked: {len(SACRED) - len(bad_sacred)}/{len(SACRED)}"

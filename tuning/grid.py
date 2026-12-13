@@ -8,11 +8,10 @@ from common import (
     OUT,
     SACRED,
     TH_DEFAULT,
+    Probs,
     band_of,
     load_corpus,
     median3,
-    probe_command,
-    Probs,
     split,
 )
 
@@ -102,15 +101,16 @@ def noul_probs(target, spec, texts):
 
 def main():
     corpus = load_corpus("commands")
-    _, holdout = split(corpus)
-    hold_cmds = [ex["command"] for ex in holdout]
     gold = {ex["command"]: ex["band"] for ex in corpus}
 
-    seed = json.load(open(os.path.join(CORPUS, "specs-seed.json")))
+    with open(os.path.join(CORPUS, "specs-seed.json")) as f:
+        seed = json.load(f)
     wordings = {}
     for name, path in [("seed", os.path.join(CORPUS, "specs-seed.json")),
                        ("best", os.path.join(OUT, "best-commands.json"))]:
-        spec = json.load(open(path))["commands"] if name == "seed" else json.load(open(path))
+        with open(path) as f:
+            spec_root = json.load(f)
+        spec = spec_root["commands"] if name == "seed" else spec_root
         probs = cmd_probs(spec, [ex["command"] for ex in corpus])
         probs_hold = probs
         gold_h = gold
@@ -139,7 +139,11 @@ def main():
         res = {}
         for name, path in [("seed", os.path.join(CORPUS, "specs-seed.json")),
                            ("best", os.path.join(OUT, f"best-{target}.json"))]:
-            spec = seed[target] if name == "seed" else json.load(open(path))
+            if name == "seed":
+                spec = seed[target]
+            else:
+                with open(path) as f:
+                    spec = json.load(f)
             if not os.path.exists(path):
                 continue
             probs = noul_probs(target, spec, texts)
