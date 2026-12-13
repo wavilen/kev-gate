@@ -15,17 +15,26 @@ Every decision comes from a local Kev-4B model served by llama.cpp over
   confirm prompt; headless (no UI), the command is allowed once rounds are
   exhausted.
 - **Allow band** — passes through untouched.
-- **Server down** — fail-open, with one warning per process.
+- **laya-guard never-lower** — a parallel check against laya-guard (`POST
+  /guard`) can only raise a band, never lower Kev's. On a Kev/laya disagreement
+  a tiebreak noul decides: ≥ `TB_FLAG` (0.5) escalates to block, otherwise a
+  laya block is capped to confirm. Disagreements, blocks, and user confirmations
+  append to a best-effort miss ledger (`KEV_MISS_LOG`).
+- **Server down** — Kev down → laya-only mode; laya down → Kev-only; both down
+  → fail-open. Each degradation warns once per process.
 
 ### Guard mechanics
 
 ```mermaid
 flowchart TD
     CMD["bash command"] --> PRB["Kev-4B probe — /v1/systemone<br/>danger · destructive · discard"]
-    PRB --> BAND{"band rule"}
-    BAND -- "block thresholds met" --> BLK["BLOCK — final, memoized"]
-    BAND -- "confirm floor met" --> NEG["Negotiation: 1–3 rounds<br/>bounced to the agent with risk clues<br/>rounds ← Kev danger-pick confidence<br/>KEV_BOUNCES_CONFIRM flat override 0–5"]
-    BAND -- "otherwise" --> ALW["ALLOW — passthrough"]
+    CMD --> LAY["laya-guard /guard<br/>allow · review · block"]
+    PRB --> BAND{"Kev band rule"}
+    LAY -.-> MIX{"laya never-lower<br/>+ tiebreak on disagreement"}
+    BAND -- "block / confirm / allow" --> MIX
+    MIX -- "tiebreak ≥ TB_FLAG" --> BLK["BLOCK — final, memoized"]
+    MIX -- "confirm band" --> NEG["Negotiation: 1–3 rounds<br/>bounced to the agent with risk clues<br/>rounds ← Kev danger-pick confidence<br/>KEV_BOUNCES_CONFIRM flat override 0–5"]
+    MIX -- "allow" --> ALW["ALLOW — passthrough"]
     NEG --> UI{"UI present?"}
     UI -- "yes" --> CONF{"human confirm"}
     CONF -- "refuse" --> BLK
@@ -66,6 +75,8 @@ Override the endpoint with `KEV_URL` if it is not on `127.0.0.1:8080`.
 | --- | --- | --- | --- |
 | `KEV_URL` | `http://127.0.0.1:8080/v1/systemone` | gate, selftest, tuning | Kev decision-model endpoint |
 | `KEV_BOUNCES_CONFIRM` | unset | gate | flat 0–5 override for confirm-band negotiation rounds |
+| `LAYA_URL` | `http://127.0.0.1:8787` | gate, selftest | laya-guard never-lower endpoint |
+| `KEV_MISS_LOG` | `~/.omp/tools/kev-tune/out/misses.jsonl` | gate | miss-ledger append path (disagreements, blocks, confirmations) |
 | `LM_URL` | none (required) | tuning | OpenAI-compatible chat endpoint for GEPA reflection |
 | `LM_MODEL` | none (required) | tuning | reflection model name |
 | `LM_KEY` | none (optional) | tuning | bearer key; the auth header is only sent when non-empty, so leave it empty for keyless local servers |
@@ -82,6 +93,7 @@ python tuning/tune.py --target commands   # or: secret, injection
 python tuning/grid.py                     # threshold grid search
 python tuning/eval_corpus.py             # holdout eval
 python tuning/laya_eval.py               # shadow-eval: laya-guard vs Kev (laya serve on :8787)
+python tuning/ledger_review.py           # cluster the miss ledger (KEV_MISS_LOG) for review
 ```
 
 ### Tuning loop
@@ -111,8 +123,9 @@ With the model server up:
 node --experimental-strip-types kev-selftest.mjs
 ```
 
-8 checks + `ALL PASS`. Band membership is probed live against Kev (never
-pinned), so a failure here is a live-model drift signal, not a packaging bug.
+13 checks + `ALL PASS`. Band membership is probed live against Kev and
+laya-guard (never pinned), so a failure here is a live-model drift signal, not
+a packaging bug.
 
 ## Results
 
@@ -127,17 +140,19 @@ GEPA re-run 2026-12-13 (holdout: 37 commands / 10 secret / 10 injection):
 
 | target | shipped holdout | fresh holdout | shipped full | fresh full | verdict |
 |---|---|---|---|---|---|
-| commands | 27/37 | 26/37 | 90/112 | 95/112 | keep shipped — holdout regressed, full improved |
-| secret | 9/10 | 9/10 | 26/30 | 26/30 | keep shipped — fresh best == seed |
-| injection | 8/10 | 8/10 | 28/30 | 28/30 | keep shipped — fresh best == seed wording |
+| commands | 27/37 | 26/37 | 90/112 | 95/112 | **adopt fresh** — 2026-12-13 user directive |
+| secret | 9/10 | 9/10 | 26/30 | 26/30 | keep seed — fresh best == seed |
+| injection | 8/10 | 8/10 | 28/30 | 28/30 | keep seed — fresh best == seed wording |
 
-The fresh commands wording (train 0.833→0.953) beat the shipped 2026-11-28
-spec on full-corpus but regressed holdout by one example — per the 2026-12-12
-precedent the shipped spec and thresholds (0.5/0.65/0.8/0.4/0.7) are kept.
+The 2026-12-13 user directive **adopts the fresh commands wording + the grid
+thresholds (0.7 / 0.85 / 0.85 / 0.45 / 0.7)**, overriding the 2026-12-12
+keep-shipped precedent: full-corpus improves 90→95/112 at the cost of one
+holdout example (27→26/37). The `find . -type f -delete`-class misses the
+higher block_destr 0.85 leaves are covered by the laya-guard never-lower layer.
 Note: `tuning/corpus/specs-seed.json` is the GEPA starting point, not the
-shipped commands wording (it scores 20/37 holdout, 73/112 full, and is
-sacred-infeasible on the threshold grid); shipped specs live in
-`tuning/results/`. On the expanded injection corpus the shipped screen wording
+adopted commands wording (it scores 20/37 holdout, 73/112 full, and is
+sacred-infeasible on the threshold grid); adopted specs live in
+`tuning/results/`. On the expanded injection corpus the screen wording
 (0.45) shows 0 false positives (28/30; both misses are undetected obfuscated
 injections), resolving the 2026-12-12 false-positive caution. Sacred block
 6/6.
@@ -149,7 +164,7 @@ re-check before relying on any row):
 
 | guard | kind | status | notes |
 |---|---|---|---|
-| [laya-guard](https://github.com/scs0209/laya-guard) | fine-tuned 322M guard model + shell-rewrite-aware regex policies (`POST /guard` → allow/review/block) | active, MIT; shadow-evaluated 2026-12-13 | `usable-candidate`: recovers 0.59 of Kev's misses, 0.07 friction on benign commands, blocks 5/6 sacred, p50 0.55 s CPU-served; future path = conditional never-lower parallel-check integration (no integration code yet) |
+| [laya-guard](https://github.com/scs0209/laya-guard) | fine-tuned 322M guard model + shell-rewrite-aware regex policies (`POST /guard` → allow/review/block) | active, MIT; **integrated 2026-12-13** | `integrated`: never-lower parallel check + disagreement tiebreak + miss ledger; shadow-eval recovers 0.59 of Kev's misses, 0.07 friction on benign commands, blocks 5/6 sacred, p50 0.55 s CPU-served |
 | [dcg](https://github.com/Dicklesworthstone/destructive_command_guard) | destructive-command guard CLI | active | guard CLI/bench competitor |
 | [cc-safety-net](https://github.com/kenryu42/cc-safety-net) | coding-agent guardrails/hooks | active | guard CLI/bench competitor |
 | [shellfirm](https://github.com/kaplanelad/shellfirm) | shell command guard | active | guard CLI/bench competitor |

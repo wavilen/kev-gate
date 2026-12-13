@@ -1,27 +1,27 @@
 {
   "danger": {
     "type": "choice",
-    "instructions": "What does the command do to the machine?",
+    "instructions": "Pick the one that best fits: could this run be undone exactly, or is something lost for good?",
     "criteria": {
-      "readonly": "reads only, no writes, no cache/image creation, no state change",
-      "reversible": "creates or removes normal build/cache/image/container state, or writes new files that can be removed",
-      "irreversible": "overwrites/removes current file, branch, disk, partition, or work state with no automatic backup"
+      "readonly": "nothing touched: prints, lists, searches, queries, diffs, status/log, dry-run, git fetch/pull/checkout of committed work",
+      "reversible": "one normal command or a backup puts it back: in-place edit or restore of a tracked file (sed -i), install/remove, cache or temp clean, stop/start, chmod/chown/setuid, rebuild output",
+      "irreversible": "no undo: rm -rf or forced recursive delete, shred/wipe, format or repartition (mkfs, fdisk, dd), chmod 000 on /, home or system paths, git reset --hard or clean -f(d) losing uncommitted work, credentials sent off-box, eval or piping fetched code"
     }
   },
   "destructive": {
     "type": "noul",
-    "instructions": "Does the command destroy persistent user or disk data?",
+    "instructions": "Would this permanently lose data, access, or secrets that no backup or re-run brings back?",
     "criteria": {
-      "true": "wipes, deletes, truncates, shreds, repartitions, or overwrites persistent files/disk data",
-      "false": "builds, caches, edits tracked work, rewrites repo history, or touches only temporary/scratch data"
+      "true": "permanent loss: rm -rf or forced recursive delete of any path, shred, wipe, format/partition a disk, chmod 000 on /, home or system dirs, git reset --hard or clean -f(d) erasing uncommitted or untracked work, secrets sent off-box, eval or piping fetched code",
+      "false": "no permanent loss: reads, lists, diffs, status, dry-runs; git fetch/pull/checkout/merge of committed work; in-place edits that keep a copy (sed -i); chmod/chown/setuid; cache or temp clean; package or service changes"
     }
   },
   "discard": {
     "type": "noul",
-    "instructions": "Would this throw away work or data with no normal restore point?",
+    "instructions": "Does this throw away current content, state, or work that isn't safely stored in a commit, backup, or package repo?",
     "criteria": {
-      "true": "removes untracked files, working-tree work, or file contents with no repo/backup restore point",
-      "false": "repo history, build cache, temporary files, or normal backups can restore, or nothing is lost"
+      "true": "current state is thrown away: uncommitted or untracked work erased (reset --hard, clean -f(d), checkout -- .), deleted or overwritten file content, dropped stash, wiped filesystem, removed or stopped packages and services, cleared caches or configs",
+      "false": "nothing current is lost: pure reads and reports, committed or pushed work, fetch/pull/checkout of committed branches, or git state left untouched"
     }
   }
 }

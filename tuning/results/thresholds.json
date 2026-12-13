@@ -1,0 +1,40 @@
+{
+  "thresholds": {
+    "block_irr": 0.7,
+    "block_destr": 0.85,
+    "block_discard": 0.85,
+    "confirm_floor": 0.45,
+    "confirm_discard": 0.7
+  },
+  "commands_wording": "best",
+  "report": {
+    "seed": {
+      "th": {
+        "block_irr": 0.75,
+        "block_destr": 0.85,
+        "block_discard": 0.75,
+        "confirm_floor": 0.35,
+        "confirm_discard": 0.7
+      },
+      "hold_acc": 0.75,
+      "margin": -9.0,
+      "sacred_feasible": false
+    },
+    "best": {
+      "th": {
+        "block_irr": 0.7,
+        "block_destr": 0.85,
+        "block_discard": 0.85,
+        "confirm_floor": 0.45,
+        "confirm_discard": 0.7
+      },
+      "hold_acc": 0.8482142857142857,
+      "margin": -9.0,
+      "sacred_feasible": true
+    }
+  },
+  "secret_flag": 0.7,
+  "secret_wording": "seed",
+  "screen_flag": 0.45,
+  "injection_wording": "seed"
+}
